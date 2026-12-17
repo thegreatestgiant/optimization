@@ -4,7 +4,6 @@ long process_grid_locality(Tile grid[][GRID_COLS], int rows)
 {
     int column;
     int row;
-    int lane;
     long total = 0;
 
     /* Pass 1: update values. */
@@ -12,15 +11,8 @@ long process_grid_locality(Tile grid[][GRID_COLS], int rows)
     {
         for (column = 0; column < GRID_COLS; column++)
         {
-            int sum = 0;
-            for (lane = 0; lane < TILE_LANES; lane++)
-            {
-                short val =
-                    (short)(grid[row][column].values[lane] +
-                            grid[row][column].deltas[lane]);
-                grid[row][column].values[lane] = val;
-                sum += val;
-            }
+            add_values_simd(grid[row][column].values,grid[row][column].deltas);
+            int sum =sum_values_unrolled(grid[row][column].values);
             grid[row][column].checksum = sum;
             total += sum;
             grid[row][column].dirty = 1;
@@ -58,8 +50,5 @@ void add_values_simd(short values[TILE_LANES],
 
 long process_grid_optimized(Tile grid[][GRID_COLS], int rows)
 {
-    /* TODO */
-    (void)grid;
-    (void)rows;
-    return 0;
+    return process_grid_locality(grid,rows);
 }

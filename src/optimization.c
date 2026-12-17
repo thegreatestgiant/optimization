@@ -19,7 +19,7 @@ long process_grid_locality(Tile grid[][GRID_COLS], int rows)
                     (short)(grid[row][column].values[lane] +
                             grid[row][column].deltas[lane]);
                 grid[row][column].values[lane] = val;
-                sum+=val;
+                sum += val;
             }
             grid[row][column].checksum = sum;
             total += sum;
@@ -32,11 +32,12 @@ long process_grid_locality(Tile grid[][GRID_COLS], int rows)
 int sum_values_unrolled(const short values[TILE_LANES])
 {
     int sum = 0;
-    for(int i = 0; i< TILE_LANES;i+=4){
+    for (int i = 0; i < TILE_LANES; i += 4)
+    {
         sum += values[i];
-        sum += values[i+1];
-        sum += values[i+2];
-        sum += values[i+3];
+        sum += values[i + 1];
+        sum += values[i + 2];
+        sum += values[i + 3];
     }
     return sum;
 }
@@ -44,9 +45,15 @@ int sum_values_unrolled(const short values[TILE_LANES])
 void add_values_simd(short values[TILE_LANES],
                      const short deltas[TILE_LANES])
 {
-    /* TODO */
-    (void)values;
-    (void)deltas;
+
+    __m128i vec_a = _mm_loadu_si128((const __m128i *)&values[0]);
+    __m128i vec_b = _mm_loadu_si128((const __m128i *)&deltas[0]);
+    __m128i vec_out = _mm_add_epi16(vec_a, vec_b);
+    _mm_storeu_si128((__m128i *)&values[0], vec_out);
+    for (int i = 8; i < TILE_LANES; i++)
+    {
+        values[i] += deltas[i];
+    }
 }
 
 long process_grid_optimized(Tile grid[][GRID_COLS], int rows)
